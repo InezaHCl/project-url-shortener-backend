@@ -1,12 +1,9 @@
 import express from "express";
-import { eq } from "drizzle-orm";
-import { createHmac, randomBytes } from "node:crypto";
 import { z } from "zod";
 
-import { db } from "../db/index.js";
-import { usersTable } from "../models/index.js";
 import { signupPostRequestBodySchema } from "../validation/request.validation.js";
 import { hashPasswordWithSalt } from "../utils/hash.js";
+import { getUserByEmail, createUser } from "../services/user.service.js";
 
 const router = express.Router();
 
@@ -23,10 +20,7 @@ router.post("/signup", async (req, res) => {
 
   const { firstname, lastname, email, password } = validationResult.data;
 
-  const [existingUser] = await db
-    .select({ id: usersTable.id })
-    .from(usersTable)
-    .where(eq(usersTable.email, email));
+  const existingUser = await getUserByEmail(email);
 
   if (existingUser)
     return res
@@ -35,16 +29,13 @@ router.post("/signup", async (req, res) => {
 
   const { salt, password: hashedpassword } = hashPasswordWithSalt(password);
 
-  const [user] = await db
-    .insert(usersTable)
-    .values({
-      email,
-      firstname,
-      lastname,
-      password: hashedpassword,
-      salt,
-    })
-    .returning({ id: usersTable.id });
+  const user = await createUser(
+    firstname,
+    lastname,
+    email,
+    salt,
+    hashedpassword,
+  );
 
   return res.status(201).json({ status: "success", data: { userId: user.id } });
 });

@@ -9,6 +9,10 @@ export async function getUserByEmail(email) {
       firstname: usersTable.firstname,
       lastname: usersTable.lastname,
       email: usersTable.email,
+
+      //   For Login Authentication
+      salt: usersTable.salt,
+      hashedPassword: usersTable.password,
     })
     .from(usersTable)
     .where(eq(usersTable.email, email));

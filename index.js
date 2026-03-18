@@ -1,10 +1,16 @@
 import express from "express";
+import userRouter from "./routes/user.routes.js";
 
 const app = express();
 const PORT = process.env.PORT ?? 8000;
 
+// Middlewares
+app.use(express.json());
+
 app.get("/", (req, res) => {
   return res.json({ status: "The server is up and running..." });
 });
+
+app.use("/user", userRouter);
 
 app.listen(PORT, () => console.log(`The Server is running at port ${PORT}`));

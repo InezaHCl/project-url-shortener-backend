@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "../db/index.js";
 import { usersTable } from "../models/index.js";
 import { signupPostRequestBodySchema } from "../validation/request.validation.js";
+import { hashPasswordWithSalt } from "../utils/hash.js";
 
 const router = express.Router();
 
@@ -32,11 +33,7 @@ router.post("/signup", async (req, res) => {
       .status(400)
       .json({ error: `User with email ${email} already exists!` });
 
-  const salt = randomBytes(256).toString("hex");
-
-  const hashedpassword = createHmac("sha256", salt)
-    .update(password)
-    .digest("hex");
+  const { salt, password: hashedpassword } = hashPasswordWithSalt(password);
 
   const [user] = await db
     .insert(usersTable)

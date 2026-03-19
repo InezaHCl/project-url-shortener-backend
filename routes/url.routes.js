@@ -4,7 +4,12 @@ import { nanoid } from "nanoid";
 
 import { shortenPostRequestBodySchema } from "../validation/request.validation.js";
 import { ensureAuthenticated } from "../middlewares/auth.middlewares.js";
-import { createUrl } from "../services/url.service.js";
+import {
+  createUrl,
+  deleteUrl,
+  getAllUrl,
+  getTargetUrl,
+} from "../services/url.service.js";
 
 const router = express.Router();
 
@@ -38,6 +43,34 @@ router.post("/shorten", ensureAuthenticated, async function (req, res) {
       targetUrl: result.targetUrl,
     },
   });
+});
+
+router.get("/codes", ensureAuthenticated, async function (req, res) {
+  const user = req?.user;
+
+  const codes = await getAllUrl(user);
+
+  return res.json({ codes });
+});
+
+router.delete("/:id", ensureAuthenticated, async function (req, res) {
+  const id = req.params.id;
+
+  const results = await deleteUrl(id, req.user);
+
+  return res
+    .status(200)
+    .json({ status: "success", deletedId: results?.deletedId });
+});
+
+router.get("/:shortCode", async function (req, res) {
+  const code = req.params.shortCode;
+
+  const result = await getTargetUrl(code);
+
+  if (!result) return res.status(404).json({ error: "Invalid URL" });
+
+  return res.redirect(result.targetUrl);
 });
 
 export default router;

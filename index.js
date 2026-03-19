@@ -17,7 +17,7 @@ app.get("/", (req, res) => {
   return res.json({ status: "The server is up and running..." });
 });
 
-app.use(urlRouter);
 app.use("/user", userRouter);
+app.use(urlRouter);
 
 app.listen(PORT, () => console.log(`The Server is running at port ${PORT}`));

@@ -2,20 +2,14 @@ import express from "express";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 
-import { db } from "../db/index.js";
-import { urlsTable } from "../models/url.model.js";
 import { shortenPostRequestBodySchema } from "../validation/request.validation.js";
+import { ensureAuthenticated } from "../middlewares/auth.middlewares.js";
+import { createUrl } from "../services/url.service.js";
 
 const router = express.Router();
 
-router.post("/shorten", async function (req, res) {
+router.post("/shorten", ensureAuthenticated, async function (req, res) {
   // 1. Check user is authenticated
-  const userId = req.user?.id;
-
-  if (!userId)
-    return res
-      .status(401)
-      .json({ error: `You must be logged in to access this resources` });
 
   // 2. Validate the input
   const validationResult = await shortenPostRequestBodySchema.safeParseAsync(
@@ -32,19 +26,9 @@ router.post("/shorten", async function (req, res) {
   // 3. Insert the input into the database
 
   const shortCode = code ?? nanoid(6);
+  const userId = req.user.id;
 
-  const [result] = await db
-    .insert(urlsTable)
-    .values({
-      shortCode,
-      targetUrl: url,
-      userId: req.user.id,
-    })
-    .returning({
-      id: urlsTable.id,
-      shortCode: urlsTable.shortCode,
-      targetUrl: urlsTable.targetUrl,
-    });
+  const result = await createUrl(shortCode, url, userId);
 
   return res.status(200).json({
     status: "success",
